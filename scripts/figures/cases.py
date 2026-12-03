@@ -9,7 +9,7 @@ from src.mass_spring_model import Case, simulate
 # SIMULATIONS SHARED BY SEVERAL FIGURES (cached within one Python process)
 # ============================================================
 
-# Water, p_g0_lower = 5 MPa, M = 0.90: Figs. 4 and 5 and the CFD comparison of Appendix A
+# Example case, water, p_g0_lower = 5 MPa, M = 0.90: pressure map, pressure histories, mode shape and CFD comparison
 P_EXAMPLE, M_EXAMPLE, T_END_EXAMPLE = 5e6, 0.9, 0.012
 
 

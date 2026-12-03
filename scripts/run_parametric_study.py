@@ -1,5 +1,5 @@
-"""Parameter study of the mass-spring model: one cycle of the bulk motion per case, energy analysis of
-Section IV, scalar results written as one JSON line per case to results/<set>.jsonl.
+"""Parameter study of the mass-spring model: one cycle of the bulk motion per case, energy analysis of the
+piston-liquid subsystem (src.energy_balance), scalar results written as one JSON line per case to results/<set>.jsonl.
 
 Usage (from the repository root):
     python -m scripts.run_parametric_study base [gas lithium gamma p_upper] [--workers 4]
@@ -36,7 +36,7 @@ MAX_WORKERS = 4
 
 def case_set(name):
     Ms = params.MASS_RATIOS
-    if name == "base":           # Fig. 9, Tables II-IV and the numbers of Section IV
+    if name == "base":           # water, reference geometry, all driving pressures and mass ratios
         return [Case(p, M) for p in params.DRIVING_PRESSURES for M in Ms]
     if name == "gas":            # sensitivity to the lengths of the gas volumes
         return [Case(p, M, L_g_upper=Lu, L_g_lower=Ll) for p in (5e6, 10e6)

@@ -5,7 +5,7 @@ from scripts.figures.cases import example_solution
 from src import plotting
 
 # ============================================================
-# GENERATION OF THE FIGURE OF APPENDIX A (two subfigures, each included with width = 0.49\textwidth)
+# COMPARISON WITH CFD (two figures, each half the text width)
 # Pressures of the lower and upper gas volumes, mass-spring model and CFD (ECOGEN), water, 5 MPa, M = 0.90.
 # CFD data: data/cfd/, column 0 time [s], column 3 pressure [Pa].
 # ============================================================

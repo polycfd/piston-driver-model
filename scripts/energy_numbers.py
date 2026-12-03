@@ -1,9 +1,14 @@
-"""Every number quoted in Sections III.A, IV and V and Appendix B of the manuscript, and the energy numbers of the
-response to the reviewers, computed from the parameter study, from the time history of the example case and from
-the minimum-pressure fields of Fig. 11.
+"""Numbers of the analysis of the mass-spring model: convergence, standing-wave onset and mode shape, frequency of
+the fundamental mode, energy balances, generation of wave energy during the rebound, its dependence on the mass ratio,
+the driving pressure and the other parameters, minimum pressures, comparison with CFD and stiffness of the gas
+volumes. Computed from the parameter study, from the time histories of the example cases and from the cached results
+of the figure scripts.
 
 Requires results/<set>.jsonl from:  python -m scripts.run_parametric_study base gas lithium gamma p_upper
-and results/figure11_minimum_pressure.npz from:  python -m scripts.figures.figure11_minimum_pressure_fields
+results/convergence.json from:  python -m scripts.run_convergence
+results/frequency_convergence.json from:  python -m scripts.run_frequency_convergence
+results/frequency_validation.json from:  python -m scripts.figures.frequency_model_validation
+and results/minimum_pressure_fields.npz from:  python -m scripts.figures.minimum_pressure_fields
 Usage:  python -m scripts.energy_numbers      (also writes results/energy_numbers.txt)
 """
 import io
@@ -20,11 +25,11 @@ from src.mass_spring_model import Case, Model, simulate
 from src.modal_analysis import fundamental_mode
 from src.frequency_model import mode_X
 
-P_EX, M_EX = 10e6, 0.9                       # example case of Section IV.D (water)
-FIG7_CASES = [(1e6, 0.0), (1e6, 0.9), (10e6, 0.0), (10e6, 0.9)]
-FIG9_PRESSURES = [1e6, 2e6, 3e6, 5e6, 10e6]
-TABLE3_M = [0.0, 0.1, 0.5, 0.7, 1.0, 1.2, 1.5, 2.0]
-TABLE4_P = [1e6, 2e6, 3e6, 5e6, 10e6]
+P_EX, M_EX = 10e6, 0.9                       # example case of the energy transfer during the rebound (water)
+VERIFICATION_CASES = [(1e6, 0.0), (1e6, 0.9), (10e6, 0.0), (10e6, 0.9)]   # verification of the energy balances
+WAVE_ENERGY_PRESSURES = [1e6, 2e6, 3e6, 5e6, 10e6]                         # wave energy versus mass ratio
+INCREMENT_MASS_RATIOS = [0.0, 0.1, 0.5, 0.7, 1.0, 1.2, 1.5, 2.0]          # wave-energy source before/after t_1
+STIFFNESS_PRESSURES = [1e6, 2e6, 3e6, 5e6, 10e6]                           # stiffness ratio at t_1
 
 
 def select(rows, **kw):
@@ -58,7 +63,15 @@ def report():
     ex = one(base, p_g0_lower=P_EX, M=M_EX)
     MPa = lambda p: f"{p / 1e6:g} MPa"
 
-    section("II.B Numerical implementation (water, M = 0.90, 10 MPa)")
+    section("Model: initial state and parameters")
+    print(f"hydrostatic pressure difference over the column, rho g L = {params.LIQUIDS['water'][0] * params.g * params.L:.0f} Pa")
+    print(f"density ratio piston/liquid: water {params.rho_piston / params.LIQUIDS['water'][0]:.2f}, "
+          f"lithium {params.rho_piston / params.LIQUIDS['lithium'][0]:.2f}")
+    mo = Model(Case(P_EX, M_EX))
+    ell0 = np.diff(mo.x0)
+    print(f"relative difference between unstressed and initial density: {rng(mo.L0 / ell0 - 1, '{:.2e}')}")
+
+    section("Convergence and time-integration tolerances (water, M = 0.90, 10 MPa)")
     fn = os.path.join(RESULTS_DIR, "convergence.json")
     if not os.path.exists(fn):
         print("convergence: run python -m scripts.run_convergence first")
@@ -81,7 +94,7 @@ def report():
                       f"p_min changes by {100 * abs(r['p_min_t1_tm'] / r100['p_min_t1_tm'] - 1):.2f} %, "
                       f"E*_w,1 by {100 * abs(r['E_w1'] / r100['E_w1'] - 1):.2f} %, f_1 by {100 * abs(r['f1'] / r100['f1'] - 1):.2f} %")
 
-    section("II.C Model limitations (linear elasticity)")
+    section("Linear elasticity of the liquid")
     rho_c2 = params.LIQUIDS["water"][0] * params.LIQUIDS["water"][1]**2
     for p, M in ((10e6, 0.9), (5e6, 0.9)):
         r = one(base, p_g0_lower=p, M=M)
@@ -92,7 +105,7 @@ def report():
     print(f"with dK/dp = {dKdp:g}: bulk modulus at +-80 MPa differs from rho c^2 = {rho_c2 / 1e9:.2f} GPa by "
           f"{100 * dKdp * 80e6 / rho_c2:.1f} %")
 
-    section(f"III.A Onset of the standing wave (Fig. 4: water, {MPa(P_EXAMPLE)}, M = {M_EXAMPLE})")
+    section(f"Onset of the standing wave and mode shape (water, {MPa(P_EXAMPLE)}, M = {M_EXAMPLE})")
     print("time after t_1 from which E*_w remains within 10 % of E*_w,1, in units of T_ac:")
     for p in params.DRIVING_PRESSURES:
         print(f"  {MPa(p):>8}, 0 <= M <= 2: {rng(col(select(base, p_g0_lower=p), 'wave_settling_t1'), '{:.2f}')}")
@@ -100,22 +113,22 @@ def report():
     print(f"p >= 4 MPa, 0 <= M <= 2: at most {col(rows, 'wave_settling_t1').max():.2f} T_ac")
     r = one(base, p_g0_lower=P_EXAMPLE, M=M_EXAMPLE)
     beta = r["T_ac"] * params.LIQUIDS["water"][1] / params.L
-    print(f"Fig. 4: one period of the fundamental mode corresponds to Delta tau = {beta:.2f}; the standing wave is "
+    print(f"pressure map: one period of the fundamental mode corresponds to Delta tau = {beta:.2f}; the standing wave is "
           f"established at tau - tau_1 = {r['wave_settling_t1'] * beta:.2f}")
     m = fundamental_mode(analysis(P_EXAMPLE, M_EXAMPLE).sol)
-    print(f"Fig. 5(b): window {m['window'][0] * 1e3:.3f} - {m['window'][1] * 1e3:.3f} ms ({m['window_periods']:.1f} T_ac); "
+    print(f"mode shape: window {m['window'][0] * 1e3:.3f} - {m['window'][1] * 1e3:.3f} ms ({m['window_periods']:.1f} T_ac); "
           f"f_1 = {m['f1']:.1f} Hz (analytical {m['f1_an']:.1f} Hz, {100 * (m['f1'] / m['f1_an'] - 1):+.2f} %)")
     print(f"  normalized amplitude vs |sin(X (1 - xi/L))|: rms deviation {m['rms_deviation']:.4f}; "
           f"phase spread along the column {np.ptp(m['phase']):.3f} deg")
-    print(f"  antinode: simulation xi/L = {m['antinode']:.3f}, Eq. (mode shape) {m['antinode_an']:.3f}")
+    print(f"  antinode: simulation xi/L = {m['antinode']:.3f}, analytical {m['antinode_an']:.3f}")
     print(f"  second mode: f_2/f_1 = {m['f2'] / m['f1']:.3f} (analytical {m['X2'] / m['X1']:.3f}), antinode closest to the "
           f"piston at xi/L = {1 - 3 * np.pi / (2 * m['X2']):.3f}, amplitude at the piston {100 * m['second_to_first_at_piston']:.0f} % "
           f"of the fundamental mode")
 
-    section("III.C Validation of the frequency model (Fig. 6)")
-    fn = os.path.join(RESULTS_DIR, "figure6_frequencies.json")
+    section("Frequency of the fundamental mode compared with the analytical model")
+    fn = os.path.join(RESULTS_DIR, "frequency_validation.json")
     if not os.path.exists(fn):
-        print("Fig. 6: run python -m scripts.figures.figure6_frequency_model_validation first")
+        print("frequency validation: run python -m scripts.figures.frequency_model_validation first")
     else:
         rows = json.load(open(fn))
         dev = {}
@@ -125,7 +138,7 @@ def report():
         for (liquid, L), d in sorted(dev.items()):
             print(f"  {liquid:8s} L = {L:.2f} m: deviation of f from the analytical model {rng(np.array(d), '{:+.2f}')} %")
         d = np.concatenate([np.array(v) for v in dev.values()])
-        print(f"all cases of Fig. 6 (n = 100): {rng(d, '{:+.2f}')} %")
+        print(f"all cases of the frequency validation (n = 100): {rng(d, '{:+.2f}')} %")
     fn = os.path.join(RESULTS_DIR, "frequency_convergence.json")
     if not os.path.exists(fn):
         print("discretization error: run python -m scripts.run_frequency_convergence first")
@@ -152,38 +165,42 @@ def report():
         beta = np.array([params.LIQUIDS[r["liquid"]][1] / (r["f1"] * r["L"]) for r in rows])
         print(f"  M = {M}: {len(rows)} cases, beta = {rng(beta, '{:.4f}')}, spread {100 * (beta.max() / beta.min() - 1):.3f} %")
 
-    section("IV.A Global energy")
+    section("Total energy")
     print(f"max relative change of E_tot over one cycle (all base cases): {col(base, 'E_tot_drift').max():.1e}")
     for p in params.DRIVING_PRESSURES:
         K = col(select(base, p_g0_lower=p), "K_b_max")
         print(f"  {MPa(p):>8}: K_b,max/E_tot = {rng(K, '{:.2f}')} %, spread over M: {100 * (K.max() / K.min() - 1):.2f} %")
 
-    section("IV.B Energy balance of the subsystem")
+    section("Energy balance of the piston-liquid subsystem")
     print(f"e_int(0) at the example case (hydrostatic pre-load): {an.percent(an.e_int[0]):.1e} % of E_tot")
-    for p, M in FIG7_CASES:
+    for p, M in VERIFICATION_CASES:
         a = analysis(p, M)
         sel = a.t <= a.t2
         d = np.max(np.abs(a.e_int_from_work - a.e_int)[sel])
-        print(f"  Fig. 7, {MPa(p)}, M = {M}: closure e_int = {d / a.e_int[sel].max():.1e} of max e_int "
+        print(f"  {MPa(p)}, M = {M}: closure e_int = {d / a.e_int[sel].max():.1e} of max e_int "
               f"= {params.A * d / a.E_tot:.1e} of E_tot; closure e_w = "
               f"{np.max(np.abs(a.e_w_from_sources - a.e_w)[sel]) / a.e_w[sel].max():.1e} of max e_w")
     print(f"closure e_int, all base cases: max {col(base, 'closure_e_int').max():.2e}, "
           f"median {np.median(col(base, 'closure_e_int')):.1e} (of max e_int); max {col(base, 'closure_e_int_E_tot').max():.2e} "
           f"of E_tot")
+    for p in (1e6, 10e6):
+        rows = [r for r in select(base, p_g0_lower=p) if r["M"] > 0]
+        print(f"  {MPa(p):>8}: |u_piston - mean liquid velocity| / max |U| over one cycle, M > 0: "
+              f"{rng(100 * col(rows, 'u_piston_rel_max'), '{:.0f}')} %")
 
-    section("IV.C Quasi-static compression and wave energy")
+    section("Quasi-static compression and wave energy")
     print(f"example: cycle average of the cross term = {100 * ex['avg_E_cross'] / ex['avg_E_int']:.1f} % of the "
           f"cycle average of e_int")
     for p in (10e6, 1e6):
         rows = [r for r in select(base, p_g0_lower=p) if r["M"] <= 2.0]
         print(f"  {MPa(p):>8}, 0 <= M <= 2: e_qs/e_int (cycle averages) = "
               f"{rng(100 * col(rows, 'avg_E_qs') / col(rows, 'avg_E_int'), '{:.0f}')} %")
-    rows = [r for p in FIG9_PRESSURES for r in select(base, p_g0_lower=p)]
+    rows = [r for p in WAVE_ENERGY_PRESSURES for r in select(base, p_g0_lower=p)]
     dev = 100 * np.abs(col(rows, "p_rms_pred") / col(rows, "p_rms_sim") - 1)
-    print(f"p_rms, eq:p_rms vs simulation, all cases of Fig. 9: max {np.nanmax(dev):.1f} %, median {np.nanmedian(dev):.1f} %"
+    print(f"p_rms from the wave energy vs simulation, driving pressures of 1, 2, 3, 5 and 10 MPa: max {np.nanmax(dev):.1f} %, median {np.nanmedian(dev):.1f} %"
           f" ({np.sum(np.isnan(dev))} cases without free oscillation window)")
 
-    section(f"IV.D Generation of wave energy during the rebound (example: water, {MPa(P_EX)}, M = {M_EX})")
+    section(f"Generation of wave energy during the first rebound (example: water, {MPa(P_EX)}, M = {M_EX})")
     T_ac = ex["T_ac"]
     print(f"t_1 = {ex['t1'] * 1e3:.3f} ms, t_m = {ex['tm'] * 1e3:.3f} ms, t_2 = {ex['t2'] * 1e3:.3f} ms, "
           f"T_ac = {T_ac * 1e3:.3f} ms")
@@ -202,16 +219,24 @@ def report():
     print(f"E*_int(t_1) = {ex['E_int_t1']:.2f} %, K*_b,max = {ex['K_b_max']:.2f} %")
     print(f"between the maximum of K_b and t_1: upper gas takes up {ex['E_g_upper_gain_K_b_max_t1']:.2f} %, "
           f"lower gas supplies {ex['E_g_lower_loss_K_b_max_t1']:.2f} %")
-    print(f"work of the upper gas in eq:e_int_integrated: {ex['upper_work_to_e_int_0_t1']:+.2f} % (0..t_1), "
+    print(f"work of the upper gas on the internal energy: {ex['upper_work_to_e_int_0_t1']:+.2f} % (0..t_1), "
           f"{ex['upper_work_to_e_int_t1_tm']:+.2f} % (t_1..t_m)")
     print(f"int Pi_upper dt: {ex['S_upper_0_t1']:+.2f} % (0..t_1), {ex['S_upper_t1_tm']:+.2f} % (t_1..t_m)")
     print(f"maximum of K*_b between t_1 and t_m (after the rebound): {ex['K_b_max_t1_tm']:.2f} %")
     print(f"E*_w,1 = {ex['E_w1']:.3f} %; max |E*_w - E*_w,1| on [t_m, t_2] while K* < 1e-2: {ex['E_w_dev_soft_tm_t2']:.4f} %")
     print(f"int_0^t Pi_lower dt': {ex['S_lower_tm']:.1e} % at t_m; maximum magnitude {ex['S_lower_max_abs_0_tm']:.1e} % "
           f"(0 <= t <= t_m), {ex['S_lower_max_abs_0_t2']:.1e} % (0 <= t <= t_2)")
+    print(f"example: p_g^lower(t_1) = {ex['p_g_lower_t1']:.2f} MPa; acceleration until the maximum of K_b at "
+          f"{ex['t_K_b_max'] * 1e3:.2f} ms = {ex['t_K_b_max'] / ex['T_ac']:.1f} T_ac; Strouhal number L/(c Delta t): "
+          f"acceleration {params.L / (params.LIQUIDS['water'][1] * ex['t_K_b_max']):.3f}, rebound (full width at half "
+          f"maximum of p_g^upper) {params.L / (params.LIQUIDS['water'][1] * ex['fwhm_p_g_upper']):.2f}")
+    print(f"all base cases: (t_2 - t_1)/T_ac = {rng((col(base, 't2') - col(base, 't1')) / col(base, 'T_ac'), '{:.2f}')}, "
+          f"(t_m - t_1)/T_ac = {rng((col(base, 'tm') - col(base, 't1')) / col(base, 'T_ac'), '{:.2f}')}")
+    print(f"int_0^t Pi_lower dt', all base cases: at t_m at most {np.abs(col(base, 'S_lower_tm')).max():.1e} %, "
+          f"maximum magnitude over [0, t_2] {col(base, 'S_lower_max_abs_0_t2').max():.1e} % of E_tot")
 
-    section("IV.E Dependence on mass ratio and driving pressure")
-    print("Table II (p >= 4 MPa): max E*_w,1 [%], max eta [%], M at max E*_w,1 (M at max eta)")
+    section("Dependence on mass ratio and driving pressure")
+    print("maximum over M (p >= 4 MPa): max E*_w,1 [%], max eta [%], M at max E*_w,1 (M at max eta)")
     for p in [p for p in params.DRIVING_PRESSURES if p >= 4e6]:
         rows = select(base, p_g0_lower=p)
         E, eta, M = col(rows, "E_w1"), col(rows, "eta"), col(rows, "M")
@@ -219,8 +244,8 @@ def report():
     rows = select(base, p_g0_lower=10e6)
     E = {r["M"]: r["E_w1"] for r in rows}
     print(f"10 MPa: E*_w,1(M=1.1)/E*_w,1(M=0) = {E[1.1] / E[0.0]:.1f}, /E*_w,1(M=2) = {E[1.1] / E[2.0]:.1f}")
-    print("Table III (10 MPa): M | int Pi_upper 0..t_1 | t_1..t_m | E*_w,1 | removed fraction")
-    for M in TABLE3_M:
+    print("wave-energy source of the upper gas before and after t_1 (10 MPa): M | int Pi_upper 0..t_1 | t_1..t_m | E*_w,1 | removed fraction")
+    for M in INCREMENT_MASS_RATIOS:
         r = one(base, p_g0_lower=10e6, M=M)
         print(f"  {M:4.1f} | {r['S_upper_0_t1']:6.2f} | {r['S_upper_t1_tm']:+6.2f} | {r['E_w1']:5.2f} | "
               f"{-100 * r['S_upper_t1_tm'] / r['S_upper_0_t1']:6.1f} %")
@@ -235,8 +260,8 @@ def report():
     print(f"2 MPa: largest E*_w,1 = {E.max():.3f} % at M = {M[np.argmax(E)]:g}; max for M >= 0.5: {E[M >= 0.5].max():.3f} %")
     rows = select(base, p_g0_lower=1e6)
     print(f"1 MPa: max E*_w,1 = {col(rows, 'E_w1').max():.4f} %, max eta = {col(rows, 'eta').max():.3f} %")
-    print("Table IV (M = 0.90): p | K*(t_1) | A e_int(t_1)/K_b,max [%]")
-    for p in TABLE4_P:
+    print("stiffness ratio and stored energy at t_1 (M = 0.90): p | K*(t_1) | A e_int(t_1)/K_b,max [%]")
+    for p in STIFFNESS_PRESSURES:
         r = one(base, p_g0_lower=p, M=0.9)
         print(f"  {MPa(p):>8} | {r['K_star_t1']:5.1f} | {r['e_int_t1_over_K_b_max']:4.0f}")
     print("rebound duration (full width at half maximum of p_g^upper) / T_ac:")
@@ -246,7 +271,7 @@ def report():
         M = col(rows, "M")
         sel = (M >= 0.9) & (M <= 1.4)
         print(f"  {MPa(p):>8}: 0 <= M <= 2: {rng(f, '{:.2f}')}; 0.9 <= M <= 1.4: {rng(f[sel], '{:.2f}')}")
-    print(f"example: p_rms from eq:p_rms = {ex['p_rms_pred']:.1f} MPa, simulation {ex['p_rms_sim']:.1f} MPa")
+    print(f"example: p_rms from the wave energy = {ex['p_rms_pred']:.1f} MPa, simulation {ex['p_rms_sim']:.1f} MPa")
     print("correlation of -min p (t_1 <= t <= t_m) with sqrt(E*_w,1) over M:")
     for p in params.DRIVING_PRESSURES:
         rows = select(base, p_g0_lower=p)
@@ -264,7 +289,9 @@ def report():
         i_max = int(np.argmax(Ep))
         i_min = int(np.argmin(Ep[:i_max + 1]))
         print(f"  {MPa(p):>8}: minimum of E*_w,1 below the main maximum at M = {Ms[i_min]:g} ({Ep[i_min]:.3f} %)")
-    print("sensitivity (Fig. 10 and Table R): mass ratio of the maximum of E*_w,1 and of eta, and the maximum of eta "
+
+    section("Sensitivity to the gas volumes, the gas and the liquid")
+    print("mass ratio of the maximum of E*_w,1 and of eta, and the maximum of eta "
           "ordered by the rebound duration (full width at half maximum of p_g^upper at that mass ratio):")
     sens_var = [("reference", base, {}), ("L_g^upper = 0.05 m", sens.get("gas"), dict(L_g_upper=0.05)),
                 ("L_g^upper = 0.20 m", sens.get("gas"), dict(L_g_upper=0.2)),
@@ -288,8 +315,22 @@ def report():
         print(f"  {MPa(p):>8}: M of the maximum {min(a[4] for a in pts):g} - {max(a[4] for a in pts):g}, same for E*_w,1 and "
               f"eta: {same}; maximum of eta {min(a[1] for a in pts):.1f} - {max(a[1] for a in pts):.1f} %; decreases "
               f"monotonically with the rebound duration ({pts[0][0]:.2f} - {pts[-1][0]:.2f} T_ac): {mono_eta}")
+    print("maximum of E*_w,1 for each variation (0 <= M <= 2): variation | 5 MPa: M_max, eta_max [%] | 10 MPa: M_max, eta_max [%]")
+    for label, rows, kw in sens_var:
+        if rows is None:
+            continue
+        cells = []
+        for p in (5e6, 10e6):
+            rr = [r for r in select(rows, p_g0_lower=p, **kw) if r["M"] <= 2.0]
+            if not rr:
+                cells.append("   --,    --")
+                continue
+            E, eta, M = col(rr, "E_w1"), col(rr, "eta"), col(rr, "M")
+            i = np.argmax(E)
+            cells.append(f"{M[i]:5.1f}, {eta[i]:5.1f}")
+        print(f"  {label:<22} | {cells[0]} | {cells[1]}")
 
-    section("V Tensile-pressure regimes")
+    section("Minimum pressure after the first rebound")
     print(f"all base cases: (t_m - t_1)/T_ac = {rng((col(base, 'tm') - col(base, 't1')) / col(base, 'T_ac'), '{:.2f}')}")
     print(f"longest uninterrupted tension at any position, t_1 <= t <= t_m, all base cases: "
           f"{col(base, 'tension_max_duration_t1_tm').max():.2f} T_ac")
@@ -298,14 +339,14 @@ def report():
         rows = select(base, p_g0_lower=p)
         M = col(rows, "M")
         print(f"  {MPa(p):>8}: M = {M[np.argmin(col(rows, 'p_min_t1_tm'))]:g} and M = {M[np.argmax(col(rows, 'E_w1'))]:g}")
-    fn = os.path.join(RESULTS_DIR, "figure11_minimum_pressure.npz")
+    fn = os.path.join(RESULTS_DIR, "minimum_pressure_fields.npz")
     if not os.path.exists(fn):
-        print("Fig. 11: run python -m scripts.figures.figure11_minimum_pressure_fields first")
+        print("minimum-pressure fields: run python -m scripts.figures.minimum_pressure_fields first")
     else:
         data = np.load(fn)
         p_min, Ms = data["p_min"] / 1e6, data["mass_ratios"]
         xi = (np.arange(1, p_min.shape[-1] + 1) - 0.5) / p_min.shape[-1]
-        print(f"Fig. 11 (0 <= M <= 2 in steps of {Ms[1] - Ms[0]:g}):")
+        print(f"minimum-pressure fields (0 <= M <= 2 in steps of {Ms[1] - Ms[0]:g}):")
         for k, p in enumerate(data["driving_pressures"]):
             A = p_min[k]
             i, j = np.unravel_index(A.argmin(), A.shape)
@@ -327,7 +368,7 @@ def report():
                   f"for M = {Ms[lo]:g} - {Ms[hi]:g}: xi/L = {rng(loc[lo:hi + 1], '{:.2f}')}; "
                   f"max |p_min| for M >= 1: {-col_min[Ms >= 1].min():.2f} MPa")
 
-    section("Appendix A Comparison with CFD (water, 5 MPa, M = 0.90, gas pressures, 0 <= t <= 8 ms)")
+    section("Comparison with CFD (water, 5 MPa, M = 0.90, gas pressures, 0 <= t <= 8 ms)")
     cfd_dir = "data/cfd"
     t_c, p_l_c = np.loadtxt(os.path.join(cfd_dir, "gasbot_5MPa_water_M089.csv"), delimiter=",", usecols=(0, 3)).T
     p_u_c = np.loadtxt(os.path.join(cfd_dir, "gastop_5MPa_water_M089.csv"), delimiter=",", usecols=(3,))
@@ -359,10 +400,7 @@ def report():
           f"{100 * (peak[k1][1] - peak[k0][1]) / (peak['CFD'][1] - peak[k0][1]):.0f} % of the difference in peak pressure "
           f"to CFD is due to the speed of sound")
 
-    section("Appendix B")
-    mo = Model(Case(P_EX, M_EX))
-    ell0 = np.diff(mo.x0)
-    print(f"relative difference between unstressed and initial density: {rng(mo.L0 / ell0 - 1, '{:.2e}')}")
+    section("Stiffness of the gas volumes and closure of the wave-energy balance")
     for M in (0.0, 0.9):
         r = one(base, p_g0_lower=10e6, M=M)
         print(f"  10 MPa, M = {M}: K*(t_m) = {r['K_star_tm']:.1e}, K* < 1e-2 for {100 * r['K_star_soft_fraction_tm_t2']:.0f} % "
@@ -386,10 +424,6 @@ def report():
         k1 = [r["K_star_max_free"] for r in rows if r["p_g0_lower"] < 2e6]
         print(f"  {label:8s}: max K* during the free oscillation [t_1 + 3 T_ac, t_m]: {np.nanmax(k2):.1e} (p >= 2 MPa)"
               + (f", {np.nanmax(k1):.1e} (1 MPa)" if k1 else ""))
-
-    section("Response to the reviewers")
-    print(f"all base cases: (t_2 - t_1)/T_ac = {rng((col(base, 't2') - col(base, 't1')) / col(base, 'T_ac'), '{:.2f}')}, "
-          f"(t_m - t_1)/T_ac = {rng((col(base, 'tm') - col(base, 't1')) / col(base, 'T_ac'), '{:.2f}')}")
     for label, rows in (("base cases", base), ("gas-volume cases", sens.get("gas", []))):
         if not rows:
             continue
@@ -398,43 +432,8 @@ def report():
             rr = [r for r in rows if r["p_g0_lower"] >= p_min]
             print(f"  max K* during the free oscillation [t_1 + 3 T_ac, t_m], p >= {MPa(p_min)}: "
                   f"{np.nanmax(col(rr, 'K_star_max_free')):.1e}")
-    print(f"int_0^t Pi_lower dt', all base cases: at t_m at most {np.abs(col(base, 'S_lower_tm')).max():.1e} %, "
-          f"maximum magnitude over [0, t_2] {col(base, 'S_lower_max_abs_0_t2').max():.1e} % of E_tot")
-    print("Table R (sensitivity, 0 <= M <= 2): variation | 5 MPa: M_max, eta_max [%] | 10 MPa: M_max, eta_max [%]")
-    variations = [("reference", base, {}), ("L_g^upper = 0.05 m", sens.get("gas"), dict(L_g_upper=0.05)),
-                  ("L_g^upper = 0.20 m", sens.get("gas"), dict(L_g_upper=0.2)),
-                  ("L_g^lower = 0.10 m", sens.get("gas"), dict(L_g_lower=0.1)),
-                  ("L_g^lower = 0.40 m", sens.get("gas"), dict(L_g_lower=0.4)),
-                  ("lithium", sens.get("lithium"), {}), ("gamma = 1.3", sens.get("gamma"), dict(gamma=1.3)),
-                  ("gamma = 5/3", sens.get("gamma"), dict(gamma=5 / 3)),
-                  ("p_g0^upper = 0.05 MPa", sens.get("p_upper"), dict(p_g0_upper=0.5e5)),
-                  ("p_g0^upper = 0.2 MPa", sens.get("p_upper"), dict(p_g0_upper=2e5))]
-    for label, rows, kw in variations:
-        if rows is None:
-            continue
-        cells = []
-        for p in (5e6, 10e6):
-            rr = [r for r in select(rows, p_g0_lower=p, **kw) if r["M"] <= 2.0]
-            if not rr:
-                cells.append("   --,    --")
-                continue
-            E, eta, M = col(rr, "E_w1"), col(rr, "eta"), col(rr, "M")
-            i = np.argmax(E)
-            cells.append(f"{M[i]:5.1f}, {eta[i]:5.1f}")
-        print(f"  {label:<22} | {cells[0]} | {cells[1]}")
     all_rows = base + [r for rows in sens.values() for r in rows]
     print(f"all case sets: K* > 0.1 during {rng(100 * col(all_rows, 'K_star_stiff_fraction_t1_t2'), '{:.1f}')} % of [t_1, t_2]")
-    print(f"hydrostatic pressure difference over the column, rho g L = {params.LIQUIDS['water'][0] * params.g * params.L:.0f} Pa")
-    print(f"density ratio piston/liquid: water {params.rho_piston / params.LIQUIDS['water'][0]:.2f}, "
-          f"lithium {params.rho_piston / params.LIQUIDS['lithium'][0]:.2f}")
-    print(f"example: p_g^lower(t_1) = {ex['p_g_lower_t1']:.2f} MPa; acceleration until the maximum of K_b at "
-          f"{ex['t_K_b_max'] * 1e3:.2f} ms = {ex['t_K_b_max'] / ex['T_ac']:.1f} T_ac; Strouhal number L/(c Delta t): "
-          f"acceleration {params.L / (params.LIQUIDS['water'][1] * ex['t_K_b_max']):.3f}, rebound (full width at half "
-          f"maximum of p_g^upper) {params.L / (params.LIQUIDS['water'][1] * ex['fwhm_p_g_upper']):.2f}")
-    for p in (1e6, 10e6):
-        rows = [r for r in select(base, p_g0_lower=p) if r["M"] > 0]
-        print(f"  {MPa(p):>8}: |u_piston - mean liquid velocity| / max |U| over one cycle, M > 0: "
-              f"{rng(100 * col(rows, 'u_piston_rel_max'), '{:.0f}')} %")
 
 
 if __name__ == "__main__":

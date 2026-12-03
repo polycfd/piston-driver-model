@@ -10,7 +10,7 @@ This repository contains a mass-spring (MS) model of pressure oscillations in a 
 - Compare mass-spring frequencies with an analytical frequency model.
 - Analyze the energy of the piston-liquid subsystem in the frame of reference moving with its center of mass: internal energy and its balance with the work of the gas volumes, and the energy of the standing wave (wave energy) and its sources.
 - Compare predicted upper and lower gas pressures with the included ECOGEN CFD traces.
-- Regenerate the research figures and the numbers quoted in the energy analysis.
+- Regenerate the figures and the numbers of the analysis.
 
 ## Requirements and installation
 
@@ -25,14 +25,14 @@ python -m pip install numpy scipy matplotlib
 Generate the analytical-frequency comparison figure:
 
 ```bash
-python -m scripts.figures.figure6_frequency_model_validation
+python -m scripts.figures.frequency_model_validation
 ```
 
-The result is written to `figures/figure6_frequency_model_validation.pdf`.
+The result is written to `figures/frequency_model_validation.pdf`.
 
-## Reproducing the figures and numbers
+## Generating the figures and numbers
 
-Figure 9 and the numbers of the energy analysis use the results of the parameter study. Run it first:
+The figures of the wave energy and its sensitivity and the numbers of the energy analysis use the results of the parameter study. Run it first:
 
 ```bash
 python -m scripts.run_parametric_study base gas lithium gamma p_upper
@@ -46,7 +46,7 @@ Then generate the complete figure set:
 python -m scripts.make_figures
 ```
 
-and the numbers quoted in the energy analysis:
+and the numbers of the analysis:
 
 ```bash
 python -m scripts.energy_numbers
@@ -55,7 +55,7 @@ python -m scripts.energy_numbers
 Generated figures are written to `figures/`, the numbers to `results/energy_numbers.txt`. Individual figures can be generated as modules, for example:
 
 ```bash
-python -m scripts.figures.figure_cfd_vs_ms_validation
+python -m scripts.figures.cfd_comparison
 ```
 
 ## Model inputs and outputs
@@ -66,10 +66,10 @@ The geometry, material properties, initial pressures, driving pressures, mass ra
 - `src/energy_balance.py`: energy analysis of one simulation (`EnergyAnalysis`), including the instants `t1`, `tm` and `t2` at which the center-of-mass velocity changes sign.
 - `src/frequency_model.py`: analytical frequency model and period of the fundamental mode.
 - `scripts/run_parametric_study.py`: parameter study and scalar results per case.
-- `scripts/energy_numbers.py`: numbers quoted in the energy analysis.
-- `scripts/figures/`: the individual research-figure workflows.
+- `scripts/energy_numbers.py`: numbers of the analysis (convergence, frequencies, energy balances, sensitivity, minimum pressures and comparison with CFD).
+- `scripts/figures/`: one script per figure, named after its content.
 
-The included validation datasets are inputs to `scripts/figures/figure_cfd_vs_ms_validation.py`. Details of their contents and use are in [data/README.md](data/README.md).
+The included validation datasets are inputs to `scripts/figures/cfd_comparison.py`. Details of their contents and use are in [data/README.md](data/README.md).
 
 ## CFD validation data
 
@@ -81,7 +81,7 @@ The included validation datasets are inputs to `scripts/figures/figure_cfd_vs_ms
 .
 ├── src/                  # Core model, analysis, and plotting modules
 ├── scripts/              # Parameter study, numbers of the energy analysis, and figure workflows
-│   └── figures/          # One script per research figure
+│   └── figures/          # One script per figure
 ├── data/
 │   └── cfd/              # ECOGEN validation traces
 ├── results/              # Generated results of the parameter study

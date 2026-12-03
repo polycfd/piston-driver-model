@@ -5,7 +5,7 @@ from src import plotting
 from scripts.run_parametric_study import load_results
 
 # ============================================================
-# GENERATION OF FIGURE 10 (included with width = \linewidth)
+# SENSITIVITY TO THE GAS VOLUMES AND THE LIQUID (full text width)
 # Ratio eta of the wave energy after the first rebound to the maximum kinetic energy of the bulk motion as a
 # function of M at p_g0_lower = 10 MPa for (a) upper gas volumes
 # of half and twice the reference length, (b) lower gas volumes of half and twice the reference length and
@@ -43,5 +43,5 @@ for ax, (title, sets) in zip(axes, panels):
     ax.set_xticks([0, 0.5, 1.0, 1.5, 2.0])
     ax.legend(loc="lower center")
 axes[0].set_ylabel(r"$\eta$ [%]")
-plotting.savefig(fig, "figure10_sensitivity")
+plotting.savefig(fig, "sensitivity")
 plt.close(fig)

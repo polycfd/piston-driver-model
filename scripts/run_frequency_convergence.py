@@ -1,7 +1,7 @@
 """Discretization error of the frequency of the fundamental mode in the mass-spring model.
 
 Water, p_g0_lower = 5 MPa, L = 0.15 m (M = 0, 1, 3) and L = 0.05 m (M = 0, 1, 10), with n = 33 (L = 0.05 m only),
-100 and 200 elements. The frequency is determined as for Fig. 6 (src.modal_analysis.fundamental_frequency).
+100 and 200 elements. The frequency is determined with src.modal_analysis.fundamental_frequency.
 Results in results/frequency_convergence.json; scripts/energy_numbers.py evaluates them.
 
 Usage:  python -m scripts.run_frequency_convergence

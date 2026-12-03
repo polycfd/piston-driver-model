@@ -13,7 +13,7 @@ from src.parameters import LIQUIDS  # noqa: E402
 from scripts.figures.cases import fundamental_frequency_case  # noqa: E402
 
 # ============================================================
-# GENERATION OF FIGURE 6 (included with width = 0.8\linewidth)
+# VALIDATION OF THE FREQUENCY MODEL (0.8 of the text width)
 # beta = c/(f L) of the fundamental mode from the mass-spring model (water and lithium, L = 0.15 m and 0.05 m,
 # n = 100, p_g0_lower = 5 MPa) and from tan(2 pi/beta) + M 2 pi/beta = 0. The simulated frequency is the maximum
 # of the Hann-windowed discrete Fourier transform of the pressure at xi/L = 0.25 over t_1 + 3 T_ac <= t <= t_m
@@ -26,7 +26,7 @@ MASS_RATIOS = {0.15: [0.0, 0.5, 1.0, 2.0, 3.0, 5.0, 7.0, 9.0],
                0.05: [0.25, 0.75, 1.5, 2.5, 4.0, 6.0, 8.0, 10.0]}
 CASES = [(liquid, L, M, P_DRIVING, N_SPRINGS) for liquid in ("water", "lithium")
          for L, Ms in MASS_RATIOS.items() for M in Ms]
-CACHE = "results/figure6_frequencies.json"
+CACHE = "results/frequency_validation.json"
 N_WORKERS = 4   # at most 4 simulations in parallel
 
 
@@ -65,5 +65,5 @@ if __name__ == "__main__":
     ax.set_xlabel(r"$M$")
     ax.set_ylabel(r"$\beta$")
     ax.legend(loc="lower right")
-    plotting.savefig(fig, "figure6_frequency_model_validation")
+    plotting.savefig(fig, "frequency_model_validation")
     plt.close(fig)

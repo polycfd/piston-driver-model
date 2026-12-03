@@ -8,7 +8,7 @@ from src.energy_balance import cycle_times, settling_time
 from src.parameters import L, LIQUIDS
 
 # ============================================================
-# GENERATION OF FIGURE 4 (included with width = \linewidth)
+# SPATIO-TEMPORAL PRESSURE MAP (full text width)
 # Pressure in the liquid in the laboratory frame, x/L with the origin at the lower end of the tube, versus the
 # time tau - tau_1 = (t - t_1) c/L, where t_1 is the first reversal of the bulk motion at the top.
 # Dashed line: t_1. Dotted line: instant from which the wave energy remains within 10 % of its value at t_m,
@@ -44,5 +44,5 @@ ax.set_xlim(-5, 20)
 ax.set_ylim(np.floor(10 * sol.x[0][in_window].min() / L) / 10 - 0.1, sol.model.H / L)
 ax.set_xlabel(r"$\tau - \tau_1$")
 ax.set_ylabel(r"$x/L$")
-plotting.savefig(fig, "figure4_spatiotemporal_pressure_map")
+plotting.savefig(fig, "spatiotemporal_pressure_map")
 plt.close(fig)

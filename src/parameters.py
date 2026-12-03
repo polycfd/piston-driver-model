@@ -1,7 +1,7 @@
 from math import pi
 
 # ============================================================
-# SYSTEM PARAMETERS (notation of the manuscript)
+# SYSTEM PARAMETERS
 # ============================================================
 
 # Physical constants

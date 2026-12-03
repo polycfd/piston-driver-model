@@ -4,8 +4,8 @@ from scripts.figures.cases import analysis
 from src import plotting
 
 # ============================================================
-# GENERATION OF FIGURE 8 (included with width = 0.8\linewidth)
-# Energy transfer during the first rebound, water, M = 0.90, p_g0_lower = 10 MPa.
+# ENERGY TRANSFER DURING THE FIRST REBOUND (0.8 of the text width)
+# Water, M = 0.90, p_g0_lower = 10 MPa.
 # Top: pressure of the upper gas. Bottom: K_b*, E*_int, E*_w and the cumulative source int_0^t Pi_upper dt'.
 # ============================================================
 
@@ -36,5 +36,5 @@ for t_mark, label in ((an.t1, r"$t_1$"), (an.tm, r"$t_m$")):
     ax1.annotate(label, xy=(t_mark * 1e3, 1), xycoords=("data", "axes fraction"), xytext=(0, 2),
                  textcoords="offset points", ha="center", va="bottom")
 ax2.legend(loc="upper right", bbox_to_anchor=(0.97, 1.0), ncol=2, columnspacing=3.0)   # t_m line in the gap between the columns
-plotting.savefig(fig, "figure8_energy_time_history")
+plotting.savefig(fig, "energy_time_history")
 plt.close(fig)

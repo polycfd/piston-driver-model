@@ -5,7 +5,7 @@ from scripts.run_parametric_study import load_results
 from src import plotting
 
 # ============================================================
-# GENERATION OF FIGURE 9 (included with width = 0.8\linewidth)
+# WAVE ENERGY AFTER THE FIRST REBOUND VERSUS MASS RATIO (0.8 of the text width)
 # Wave energy after the first rebound, E*_w,1 = A e_w(t_m) / E_tot, as a function of M (water).
 # Requires results/base.jsonl from:  python -m scripts.run_parametric_study base
 # ============================================================
@@ -24,5 +24,5 @@ ax.set_xticks([0, 0.5, 1.0, 1.5, 2.0])
 ax.set_xlabel(r"$M$")
 ax.set_ylabel(r"$E^*_{\mathrm{w},1}$ [%]")
 ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), title=r"$p_{\mathrm{g},0}^\mathrm{lower}$", alignment="left")
-plotting.savefig(fig, "figure9_wave_energy_vs_mass_ratio")
+plotting.savefig(fig, "wave_energy_vs_mass_ratio")
 plt.close(fig)

@@ -4,8 +4,8 @@ from scripts.figures.cases import example_solution
 from src import plotting
 
 # ============================================================
-# GENERATION OF FIGURE 5(a) (subfigure, included with width = 0.49\textwidth)
-# Pressure histories at three positions in the liquid column, water, 5 MPa, M = 0.90.
+# PRESSURE HISTORIES AT THREE POSITIONS IN THE LIQUID COLUMN (half the text width)
+# Water, 5 MPa, M = 0.90, at xi/L = 0, 0.5 and 1.
 # ============================================================
 
 sol = example_solution()   # water, 5 MPa, M = 0.90
@@ -18,5 +18,5 @@ ax.set_ylim(-45, 58)
 ax.set_xlabel(r"$t$ [ms]")
 ax.set_ylabel(r"$p$ [MPa]")
 ax.legend(loc="upper center", ncol=3, handlelength=1.5, columnspacing=1.0)
-plotting.savefig(fig, "figure5_standing_wave_pressure_time")
+plotting.savefig(fig, "pressure_histories")
 plt.close(fig)

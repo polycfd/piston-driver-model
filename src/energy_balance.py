@@ -3,11 +3,12 @@ import numpy as np
 from src import parameters as params
 
 # ============================================================
-# ENERGY ANALYSIS OF THE PISTON-LIQUID SUBSYSTEM (Section IV and Appendix B of the manuscript)
+# ENERGY ANALYSIS OF THE PISTON-LIQUID SUBSYSTEM
 #
-# Equation references are the LaTeX labels of the manuscript (eq:...), which do not change with the numbering.
-# Energies per unit cross-sectional area [J/m^2] are lower case (e_int, e_w, ...), energies of the whole
-# system [J] are upper case (K_b, E_tot). Starred quantities in the manuscript are A e / E_tot.
+# The subsystem consists of the piston (node 0) and the liquid column (nodes 1..n). Its motion is split into the
+# bulk motion with the center-of-mass velocity U and the motion relative to U. Energies per unit cross-sectional
+# area [J/m^2] are lower case (e_int, e_w, ...), energies of the whole system [J] are upper case (K_b, E_tot).
+# Normalized energies (marked * in the output) are A e / E_tot, see EnergyAnalysis.percent.
 # ============================================================
 
 
@@ -62,20 +63,22 @@ class EnergyAnalysis:
         m, m_tot, L0 = mo.m, mo.m.sum(), mo.L0
         p, p_l, p_u = sol.p, sol.p_g_lower, sol.p_g_upper
 
-        # center of mass and bulk motion, eq:U_cm
+        # center-of-mass velocity U = sum_i m_i u_i / sum_i m_i and kinetic energy of the bulk motion
         self.U = sol.U
         u_rel = sol.u - self.U                                  # relative velocities of nodes 0..n
         self.K_b = 0.5 * m_tot * self.U**2                      # [J]
         ke_rel = 0.5 * (m[:, None] * u_rel**2).sum(axis=0) / A  # relative kinetic energy per unit area
 
-        # total energy of the closed system, eq:E_tot [J]
+        # total energy of the closed system [J]: internal energy of the two gases, kinetic energy, elastic energy of
+        # the springs and gravitational potential energy relative to the initial positions
         self.E_tot_t = ((p_l * A * sol.L_g_lower + p_u * A * sol.L_g_upper) / (case.gamma - 1)
                         + 0.5 * (m[:, None] * sol.u**2).sum(axis=0)
                         + 0.5 * mo.k_s * ((np.diff(sol.x, axis=0) - L0)**2).sum(axis=0)
                         + g * (m[:, None] * (sol.x - mo.x0[:, None])).sum(axis=0))
         self.E_tot = self.E_tot_t[0]
 
-        # internal energy, eq:app_discrete_eint, and boundary work, eq:e_int_balance and eq:e_int_integrated
+        # internal energy, e_int = sum_i m_i (u_i - U)^2 / (2 A) + L0 sum_j (p_j - p_ref)^2 / (2 rho c^2), and its
+        # balance, de_int/dt = (p_g^lower - p_ref)(u_0 - U) - (p_g^upper - p_ref)(u_n - U), integrated in time
         self.e_int = ke_rel + L0 * ((p - self.p_ref)**2).sum(axis=0) / (2 * rho_c2)
         self.P_lower = (p_l - self.p_ref) * u_rel[0]            # rate of work of the lower gas
         self.P_upper = (p_u - self.p_ref) * u_rel[-1]           # rate of work on the upper gas
@@ -83,7 +86,9 @@ class EnergyAnalysis:
         self.W_upper = cumulative_trapezoid(self.P_upper, self.t)
         self.e_int_from_work = self.e_int[0] + self.W_lower - self.W_upper
 
-        # quasi-static pressure, wave pressure and wave energy, eq:q_qs, eq:app_discrete_ew and eq:e_qa
+        # quasi-static pressure of a rigid column, q_j = p_g^upper + phi_j (p_g^lower - p_g^upper), wave pressure
+        # w = p - q, wave energy e_w (e_int with w in place of p - p_ref), and the quasi-static energy e_qs and the
+        # cross term e_cross, with e_int = e_w + e_qs + e_cross
         self.phi = np.cumsum(m[::-1])[::-1][1:] / m_tot          # phi_j = sum_{i=j}^n m_i / sum_{i=0}^n m_i
         q = p_u[None, :] + self.phi[:, None] * (p_l - p_u)[None, :]
         w = p - q
@@ -93,7 +98,8 @@ class EnergyAnalysis:
         self.w_sq_column_mean = (w**2).mean(axis=0)             # mean of w^2 over the springs
         self.w_min = w.min(axis=0)
 
-        # wave-energy sources, eq:e_w_balance with eq:app_pdot
+        # wave-energy sources, de_w/dt = Pi_upper + Pi_lower, with the rates of change of the isentropic gas
+        # pressures, dp_g/dt = -gamma p_g (dV_g/dt) / V_g
         self.p_dot_upper = case.gamma * p_u * sol.u[-1] / sol.L_g_upper
         self.p_dot_lower = -case.gamma * p_l * sol.u[0] / sol.L_g_lower
         self.Pi_upper = -self.p_dot_upper * L0 * (w * (1 - self.phi)[:, None]).sum(axis=0) / rho_c2
@@ -102,7 +108,7 @@ class EnergyAnalysis:
         self.S_lower = cumulative_trapezoid(self.Pi_lower, self.t)
         self.e_w_from_sources = self.e_w[0] + self.S_upper + self.S_lower
 
-        # stiffness of the gas volumes relative to the liquid column, eq:K_star
+        # stiffness of the gas volumes relative to that of the liquid column, K* = gamma p_g L / (rho c^2 L_g)
         L = mo.n * L0
         self.K_star = case.gamma * p_u * L / (rho_c2 * sol.L_g_upper)
         self.K_star_lower = case.gamma * p_l * L / (rho_c2 * sol.L_g_lower)

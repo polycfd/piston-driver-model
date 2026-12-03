@@ -6,9 +6,9 @@ from src.modal_analysis import fundamental_mode
 from scripts.figures.cases import solution, P_EXAMPLE, M_EXAMPLE
 
 # ============================================================
-# GENERATION OF FIGURE 5(b) (subfigure, included with width = 0.49\textwidth)
-# Normalized pressure amplitude of the fundamental mode along the column for the case of Fig. 5(a) (water, 5 MPa,
-# M = 0.90): projection of the simulated pressure onto the fundamental frequency over the free oscillation after
+# MODE SHAPE OF THE FUNDAMENTAL MODE (half the text width)
+# Normalized pressure amplitude of the fundamental mode along the column for water, 5 MPa,
+# M = 0.90: projection of the simulated pressure onto the fundamental frequency over the free oscillation after
 # the first rebound (symbols), analytical mode shape |sin(X (1 - xi/L))| (solid line), and the limits of a
 # massless piston, sin(pi xi/L), and of an immovable piston, cos(pi xi/(2 L)) (dashed and dotted lines).
 # ============================================================
@@ -29,5 +29,5 @@ ax.set_yticks(np.arange(0, 1.01, 0.2))
 ax.set_xlabel(r"$\xi/L$")
 ax.set_ylabel("Normalized amplitude")
 ax.legend(loc="upper center", ncol=2, handlelength=1.8, columnspacing=1.0)
-plotting.savefig(fig, "figure5b_mode_shape")
+plotting.savefig(fig, "mode_shape")
 plt.close(fig)

@@ -11,7 +11,7 @@ from src import plotting  # noqa: E402
 from scripts.figures.cases import minimum_pressure_profile  # noqa: E402
 
 # ============================================================
-# GENERATION OF FIGURE 11 (three subfigures, each included with width = 0.49\textwidth)
+# MINIMUM-PRESSURE FIELDS AFTER THE FIRST REBOUND (three figures, each half the text width)
 # Minimum pressure at each position after the first rebound, p_min(xi) = min over t_1 <= t <= t_m of p(xi, t),
 # for water with the default geometry, 0 <= M <= 2 in steps of 0.02 and three driving pressures.
 # t_1 and t_m are the sign changes of the center-of-mass velocity U (src.energy_balance.cycle_times).
@@ -20,7 +20,7 @@ from scripts.figures.cases import minimum_pressure_profile  # noqa: E402
 
 DRIVING_PRESSURES = np.array([1e6, 5e6, 10e6])
 MASS_RATIOS = np.round(np.linspace(0.0, 2.0, 101), 2)
-CACHE = "results/figure11_minimum_pressure.npz"
+CACHE = "results/minimum_pressure_fields.npz"
 N_WORKERS = 4   # at most 4 simulations in parallel
 
 
@@ -59,5 +59,5 @@ if __name__ == "__main__":
         ax.set_xticks(np.arange(0.0, 2.01, 0.5))
         ax.xaxis.set_major_formatter(FormatStrFormatter("%g"))
         ax.yaxis.set_major_formatter(FormatStrFormatter("%g"))
-        plotting.savefig(fig, f"figure11_minimum_pressure_fields_{int(p_g0_lower / 1e5)}bar")
+        plotting.savefig(fig, f"minimum_pressure_fields_{int(p_g0_lower / 1e5)}bar")
         plt.close(fig)

@@ -6,10 +6,11 @@ from scripts.figures.cases import analysis
 from src import plotting
 
 # ============================================================
-# GENERATION OF FIGURE 7 (included with width = \linewidth)
+# VERIFICATION OF THE ENERGY BALANCES (full text width)
 # Verification of the energy balances over one cycle of the bulk motion, 0 <= t <= t_2:
-# e_int from its definition (eq:e_int) and from the time-integrated boundary work (eq:e_int_integrated),
-# e_w from its definition (eq:e_w) and from the time-integrated sources (eq:e_w_balance).
+# internal energy e_int from its definition and from the time-integrated work of the gas pressures,
+# wave energy e_w from its definition and from the time-integrated sources Pi_upper + Pi_lower
+# (src.energy_balance.EnergyAnalysis).
 # ============================================================
 
 panels = [
@@ -45,5 +46,5 @@ for ax in axes[:, 0]:
 
 handles, labels = axes[0, 0].get_legend_handles_labels()
 fig.legend(handles, labels, loc="outside upper center", ncol=4)
-plotting.savefig(fig, "figure7_energy_balance_verification")
+plotting.savefig(fig, "energy_balance_verification")
 plt.close(fig)

@@ -4,8 +4,8 @@ from cycler import cycler
 
 # ============================================================
 # PLOTTING STYLE
-# Every figure is drawn at its printed size: TEXT_WIDTH is the text width of the manuscript (revtex4-1, preprint),
-# and each figure script states the fraction of the text width with which the figure is included. Labels are then
+# Every figure is drawn at its printed size: TEXT_WIDTH is the text width of the document (revtex4-1, preprint),
+# and each figure script states the fraction of the text width at which the figure is printed. Labels are then
 # printed at 9-10 pt in a Times-like font that matches the text set with mathptmx. Importing this module applies
 # the style.
 # ============================================================
