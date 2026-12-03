@@ -1,120 +1,134 @@
-import matplotlib.pyplot as plt
 import numpy as np
+
 from src import parameters as params
 
 # ============================================================
-# ENERGY BALANCE FOR THE TOTAL SYSTEM AND IN THE CONTROL VOLUME 
+# ENERGY ANALYSIS OF THE PISTON-LIQUID SUBSYSTEM (Section IV and Appendix B of the manuscript)
+#
+# Equation references are the LaTeX labels of the manuscript (eq:...), which do not change with the numbering.
+# Energies per unit cross-sectional area [J/m^2] are lower case (e_int, e_w, ...), energies of the whole
+# system [J] are upper case (K_b, E_tot). Starred quantities in the manuscript are A e / E_tot.
 # ============================================================
 
 
-#Total system energy balance#
-def compute_energy_balance(t, p_t, V_t, p_b, V_b, m_piston, u_piston, v_liq, x_piston, x_liq):
-    E_gas_top    = np.array(p_t) * np.array(V_t) / (params.gamma - 1)
-    E_gas_bottom = np.array(p_b) * np.array(V_b) / (params.gamma - 1)
-    E_kinetic = 0.5 * m_piston * np.array(u_piston)**2 + np.sum(0.5 * params.m_e_water * v_liq**2, axis=0)
-    E_el_1 = 0.5 * params.k_s_water * (x_liq[0,:] - x_piston - params.L0)**2
-    E_el_inter = np.sum(0.5 * params.k_s_water * (np.diff(x_liq, axis=0) - params.L0)**2, axis=0)
-    E_elastic_liq = E_el_1 + E_el_inter
-    E_total = E_gas_top + E_gas_bottom + E_kinetic +E_elastic_liq
-    E_gas_top_normalized=E_gas_top/E_total[0]
-    E_gas_bottom_normalized=E_gas_bottom/E_total[0]
-    E_kinetic_normalized=E_kinetic/E_total[0]
-    E_elastic_liq_normalized=E_elastic_liq/E_total[0]
-    E_total_normalized=E_total/E_total[0]
-    return t, E_total
-
-def compute_energy_balance_no_piston(t, p_t, V_t, p_b, V_b, v_liq, x_0, x_liq):
-    E_gas_top    = np.array(p_t) * np.array(V_t) / (params.gamma - 1)
-    E_gas_bottom = np.array(p_b) * np.array(V_b) / (params.gamma - 1)
-    E_kinetic = np.sum(0.5 * params.m_e_water * v_liq**2, axis=0)
-    E_el_1 = 0.5 * params.k_s_water * (x_liq[0,:] - x_0 - params.L0)**2
-    E_el_inter = np.sum(0.5 * params.k_s_water * (np.diff(x_liq, axis=0) - params.L0)**2, axis=0)   
-    E_elastic_liq = E_el_1 + E_el_inter
-
-    E_total = E_gas_top + E_gas_bottom + E_kinetic+E_elastic_liq
-    return t, E_total
-
-#Compute control volume energy with volume integral method#
-def compute_acoustic_energy(p_array, p_0, u_array, rho, c, L):
-    n_space = p_array.shape[0]
-    if n_space == 0:
-        return np.array([0.0])
-    Delta_x = L / n_space
-    p_array_acoustic = p_array - p_0
-    ep_density = (p_array_acoustic**2) / (2 * rho * c**2) 
-
-    u_array = u_array[1:]
-    u_mean = np.mean(u_array, axis=0)
-    u_fluctu = u_array - u_mean [None, :]
-    ec_density = (rho * u_fluctu**2) / 2 
-    
-    # Integration  
-    energy_density_sum = np.sum(ep_density + ec_density, axis=0)
-    e_ac_t = Delta_x * energy_density_sum
-    
-    return e_ac_t, u_fluctu
-
-
-#Compute control volume energy with energy balance#
 def cumulative_trapezoid(y, t):
-    y = np.asarray(y, dtype=float)
-    t = np.asarray(t, dtype=float)
-    if y.shape != t.shape:
-        raise ValueError(f"Shapes incompatibles: y{y.shape} vs t{t.shape}")
-    if len(t) < 2:
-        return np.zeros_like(t)
-    dt = np.diff(t)
-    incr = 0.5 * (y[1:] + y[:-1]) * dt
-    I = np.zeros_like(y)
-    I[1:] = np.cumsum(incr)
-    return I
-
-def compute_e_ac_from_signals(t, u_piston, u_out, p_bottom, p_out, v_liq, rho_pist, L_pist, a_piston):
-    u_bar = np.mean(v_liq, axis=0)
-    a_piston=np.array(a_piston)
-    u_piston=np.array(u_piston)
-    u_out=np.array(u_out)
-    p_bottom = np.array(p_bottom) 
-    p_out    = np.array(p_out)
-    
-    p_ac_bottom = p_bottom - params.p_0
-    p_ac_out    = p_out - params.p_0
-    power_piston_corr = (rho_pist * L_pist) * a_piston * (u_piston - u_bar)
-    
-    e_drive_ac = cumulative_trapezoid(p_ac_bottom * (u_piston - u_bar), t)
-    e_piston_corr = cumulative_trapezoid(power_piston_corr, t)
-    e_out_ac = cumulative_trapezoid(p_ac_out * (u_out - u_bar), t)
-    return e_drive_ac - e_out_ac - e_piston_corr, e_drive_ac, e_piston_corr, e_out_ac
+    """Cumulative time integral of y with the trapezoidal rule, starting at zero."""
+    out = np.zeros_like(y, dtype=float)
+    out[1:] = np.cumsum(0.5 * (y[1:] + y[:-1]) * np.diff(t))
+    return out
 
 
-def compute_e_ac_from_signals_no_piston(t, u_bottom, u_out, p_bottom, p_out, v_liq):
-    u_bar = np.mean(v_liq, axis=0)
-    p_bottom = np.array(p_bottom) 
-    p_out    = np.array(p_out)
-    p_ac_bottom = p_bottom - params.p_0
-    p_ac_out    = p_out - params.p_0
-    
-    u_ac_piston = u_bottom - u_bar 
-    u_ac_out    = u_out - u_bar   
+def zero_crossings(y, t, direction):
+    """Instants at which y changes sign, from linear interpolation between time steps.
+    direction = -1: from positive to negative; +1: from negative to positive."""
+    if direction < 0:
+        idx = np.where((y[:-1] > 0) & (y[1:] <= 0))[0]
+    else:
+        idx = np.where((y[:-1] < 0) & (y[1:] >= 0))[0]
+    return t[idx] - y[idx] * (t[idx + 1] - t[idx]) / (y[idx + 1] - y[idx])
 
-    e_drive_ac = cumulative_trapezoid(p_ac_bottom * u_ac_piston, t)
-    e_out_ac   = cumulative_trapezoid(p_ac_out * u_ac_out, t)
-    
-    return e_drive_ac - e_out_ac, e_drive_ac, e_out_ac
 
-#Mean energy between two compression peaks#
-def mean_e_from_peak_to_peak(t, e, t_start, t_end):
-    T = (t_end-t_start)
+def cycle_times(U, t):
+    """t_1, t_2: first two sign changes of U from positive to negative; t_m: sign change from negative to
+    positive in between."""
+    down = zero_crossings(U, t, -1)
+    if len(down) < 2:
+        raise ValueError("fewer than two sign changes of U from positive to negative")
+    t1, t2 = down[0], down[1]
+    up = zero_crossings(U, t, +1)
+    tm = up[(up > t1) & (up < t2)][0]
+    return t1, tm, t2
 
-    #Find index for interval [t_start, t_start + T]
-    idx_start = np.searchsorted(t, t_start)
-    idx_end = np.searchsorted(t, t_end)
 
-    t_period = t[idx_start:idx_end]
-    e_period = e[idx_start:idx_end]
 
-    integral_e = np.trapezoid(e_period, t_period)
+def settling_time(y, t, t_start, t_end, tol=0.1):
+    """Instant in [t_start, t_end] from which y remains within tol * |y(t_end)| of y(t_end), i.e., the last time
+    step at which it deviates by more (t_start if it never does)."""
+    y_end = np.interp(t_end, t, y)
+    window = (t >= t_start) & (t <= t_end)
+    outside = np.where(window & (np.abs(y - y_end) > tol * abs(y_end)))[0]
+    return t[outside[-1]] if len(outside) else t_start
 
-    mean_e = integral_e / T
 
-    return mean_e
+class EnergyAnalysis:
+    """Energies, boundary work and wave-energy sources of one simulation (src.mass_spring_model.Solution)."""
+
+    def __init__(self, sol, p_ref=None):
+        mo, case = sol.model, sol.model.case
+        A, g = params.A, params.g
+        self.sol, self.t = sol, sol.t
+        self.p_ref = case.p_g0_upper if p_ref is None else p_ref
+        rho_c2 = mo.rho * mo.c**2
+        m, m_tot, L0 = mo.m, mo.m.sum(), mo.L0
+        p, p_l, p_u = sol.p, sol.p_g_lower, sol.p_g_upper
+
+        # center of mass and bulk motion, eq:U_cm
+        self.U = sol.U
+        u_rel = sol.u - self.U                                  # relative velocities of nodes 0..n
+        self.K_b = 0.5 * m_tot * self.U**2                      # [J]
+        ke_rel = 0.5 * (m[:, None] * u_rel**2).sum(axis=0) / A  # relative kinetic energy per unit area
+
+        # total energy of the closed system, eq:E_tot [J]
+        self.E_tot_t = ((p_l * A * sol.L_g_lower + p_u * A * sol.L_g_upper) / (case.gamma - 1)
+                        + 0.5 * (m[:, None] * sol.u**2).sum(axis=0)
+                        + 0.5 * mo.k_s * ((np.diff(sol.x, axis=0) - L0)**2).sum(axis=0)
+                        + g * (m[:, None] * (sol.x - mo.x0[:, None])).sum(axis=0))
+        self.E_tot = self.E_tot_t[0]
+
+        # internal energy, eq:app_discrete_eint, and boundary work, eq:e_int_balance and eq:e_int_integrated
+        self.e_int = ke_rel + L0 * ((p - self.p_ref)**2).sum(axis=0) / (2 * rho_c2)
+        self.P_lower = (p_l - self.p_ref) * u_rel[0]            # rate of work of the lower gas
+        self.P_upper = (p_u - self.p_ref) * u_rel[-1]           # rate of work on the upper gas
+        self.W_lower = cumulative_trapezoid(self.P_lower, self.t)
+        self.W_upper = cumulative_trapezoid(self.P_upper, self.t)
+        self.e_int_from_work = self.e_int[0] + self.W_lower - self.W_upper
+
+        # quasi-static pressure, wave pressure and wave energy, eq:q_qs, eq:app_discrete_ew and eq:e_qa
+        self.phi = np.cumsum(m[::-1])[::-1][1:] / m_tot          # phi_j = sum_{i=j}^n m_i / sum_{i=0}^n m_i
+        q = p_u[None, :] + self.phi[:, None] * (p_l - p_u)[None, :]
+        w = p - q
+        self.e_w = ke_rel + L0 * (w**2).sum(axis=0) / (2 * rho_c2)
+        self.e_qs = L0 * ((q - self.p_ref)**2).sum(axis=0) / (2 * rho_c2)
+        self.e_cross = L0 * (w * (q - self.p_ref)).sum(axis=0) / rho_c2
+        self.w_sq_column_mean = (w**2).mean(axis=0)             # mean of w^2 over the springs
+        self.w_min = w.min(axis=0)
+
+        # wave-energy sources, eq:e_w_balance with eq:app_pdot
+        self.p_dot_upper = case.gamma * p_u * sol.u[-1] / sol.L_g_upper
+        self.p_dot_lower = -case.gamma * p_l * sol.u[0] / sol.L_g_lower
+        self.Pi_upper = -self.p_dot_upper * L0 * (w * (1 - self.phi)[:, None]).sum(axis=0) / rho_c2
+        self.Pi_lower = -self.p_dot_lower * L0 * (w * self.phi[:, None]).sum(axis=0) / rho_c2
+        self.S_upper = cumulative_trapezoid(self.Pi_upper, self.t)
+        self.S_lower = cumulative_trapezoid(self.Pi_lower, self.t)
+        self.e_w_from_sources = self.e_w[0] + self.S_upper + self.S_lower
+
+        # stiffness of the gas volumes relative to the liquid column, eq:K_star
+        L = mo.n * L0
+        self.K_star = case.gamma * p_u * L / (rho_c2 * sol.L_g_upper)
+        self.K_star_lower = case.gamma * p_l * L / (rho_c2 * sol.L_g_lower)
+
+        # gas energies [J]
+        self.E_g_upper = p_u * A * sol.L_g_upper / (case.gamma - 1)
+        self.E_g_lower = p_l * A * sol.L_g_lower / (case.gamma - 1)
+
+        self.t1, self.tm, self.t2 = cycle_times(self.U, self.t)
+
+    # --- helpers --------------------------------------------------------------------------------------
+    def at(self, y, t):
+        """Value of the time series y at time t (linear interpolation)."""
+        return np.interp(t, self.t, y)
+
+    def percent(self, e):
+        """Energy per unit area [J/m^2] as a percentage of E_tot."""
+        return 100 * params.A * e / self.E_tot
+
+    def window(self, t_a, t_b):
+        """Boolean mask of the time steps with t_a <= t <= t_b."""
+        return (self.t >= t_a) & (self.t <= t_b)
+
+    def time_average(self, y, t_a, t_b):
+        """Time average of y over [t_a, t_b] (trapezoidal rule, end points interpolated)."""
+        sel = self.window(t_a, t_b)
+        tt = np.concatenate(([t_a], self.t[sel], [t_b]))
+        yy = np.concatenate(([self.at(y, t_a)], y[sel], [self.at(y, t_b)]))
+        return np.sum(0.5 * (yy[1:] + yy[:-1]) * np.diff(tt)) / (t_b - t_a)
