@@ -35,6 +35,6 @@ for ax in (ax1, ax2):
 for t_mark, label in ((an.t1, r"$t_1$"), (an.tm, r"$t_m$")):
     ax1.annotate(label, xy=(t_mark * 1e3, 1), xycoords=("data", "axes fraction"), xytext=(0, 2),
                  textcoords="offset points", ha="center", va="bottom")
-ax2.legend(loc="upper right", ncol=2)
+ax2.legend(loc="upper right", bbox_to_anchor=(0.97, 1.0), ncol=2, columnspacing=3.0)   # t_m line in the gap between the columns
 plotting.savefig(fig, "figure8_energy_time_history")
 plt.close(fig)
