@@ -223,3 +223,7 @@ __marimo__/
 # Generated figures
 figures/*
 !figures/.gitkeep
+
+# Generated results of the parameter study
+results/*
+!results/.gitkeep

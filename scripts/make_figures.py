@@ -1,18 +1,20 @@
 import runpy
 
 # ============================================================
-# GENERATION OF THE PAPER'S FIGURES
+# GENERATION OF ALL FIGURES
 # ============================================================
 
 figure_modules = [
-    "scripts.figures.figure4_spatiotemporal_pressure_map",
-    "scripts.figures.figure5_standing_wave_pressure_time",
-    "scripts.figures.figure6_frequency_model_validation",
-    "scripts.figures.figure7_control_volume_energy_validation",
-    "scripts.figures.figure8_energy_transfer_fraction",
-    "scripts.figures.figure9_energy_balance_contributions",
-    "scripts.figures.figure10_minimum_pressure_fields",
-    "scripts.figures.figure_cfd_vs_ms_validation",
+    "scripts.figures.spatiotemporal_pressure_map",
+    "scripts.figures.pressure_histories",
+    "scripts.figures.mode_shape",
+    "scripts.figures.frequency_model_validation",
+    "scripts.figures.energy_balance_verification",
+    "scripts.figures.energy_time_history",
+    "scripts.figures.wave_energy_vs_mass_ratio",
+    "scripts.figures.sensitivity",
+    "scripts.figures.minimum_pressure_fields",
+    "scripts.figures.cfd_comparison",
 ]
 
 if __name__ == "__main__":

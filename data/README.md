@@ -16,6 +16,6 @@ Both files are headerless, comma-separated numeric data with four columns:
 | 2 | Not documented in this repository; not consumed by the Python workflows | — |
 | 3 | Gas pressure | Pa |
 
-`scripts/figures/figure_cfd_vs_ms_validation.py` reads column 0 from `gasbot_5MPa_water_M089.csv` as the time vector and column 3 from each file as the lower- and upper-gas pressure traces. It uses these data to generate the two mass-spring-versus-CFD comparison figures. The complete `python -m scripts.make_figures` workflow includes this comparison.
+`scripts/figures/cfd_comparison.py` reads column 0 from `gasbot_5MPa_water_M089.csv` as the time vector and column 3 from each file as the lower- and upper-gas pressure traces. It uses these data to generate the two mass-spring-versus-CFD comparison figures. The complete `python -m scripts.make_figures` workflow includes this comparison.
 
 The repository records the case fluid, driving pressure, and mass ratio above. For this CFD validation context, air is modeled as an ideal gas with $\gamma = 1.4$ and water with a stiffened-gas equation of state ($\gamma = 4.4$, $p_\infty = 6 \times 10^8$ Pa). 
